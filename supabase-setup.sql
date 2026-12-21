@@ -38,7 +38,13 @@ drop policy if exists "Public can read published YLN announcements" on public.yl
 create policy "Public can read published YLN announcements" on public.yln_announcements
   for select to anon, authenticated using (status = 'Published');
 
+-- Signed-in members can read only the application whose email matches their verified auth email.
+drop policy if exists "Members can read their own YLN application" on public.yln_members;
+create policy "Members can read their own YLN application" on public.yln_members
+  for select to authenticated using (lower(email) = lower((select auth.jwt() ->> 'email')));
+
 grant insert on public.yln_members to anon, authenticated;
+grant select on public.yln_members to authenticated;
 grant insert on public.yln_messages to anon, authenticated;
 grant select on public.yln_announcements to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
