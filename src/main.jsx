@@ -9,7 +9,7 @@ const initialAnnouncements = [
   {id:2,title:'Member ideas and feedback',category:'Consultation',date:'2027-01-22',place:'Online',body:'Share suggestions for useful youth-development activities and improvements to the network.',help:'Share ideas or complete the feedback form.',time:'15 minutes',skills:'Ideas and feedback',cost:'No payment requested',status:'Published'}
 ];
 function App(){
- const [tab,setTab]=useState('home');
+ const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).get('tab')==='admin'?'admin':'home');
  const [members,setMembers]=useState([]);
  const [messages,setMessages]=useState([]);
  const [announcements,setAnnouncements]=useState(initialAnnouncements);
