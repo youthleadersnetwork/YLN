@@ -49,7 +49,7 @@ export default function AdminPanel(){
 
  async function sendLoginLink(e){
   e.preventDefault();setBusy(true);setNotice('');
-  const {error}=await supabase.auth.signInWithOtp({email:ADMIN_EMAIL,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin}});
+  const {error}=await supabase.auth.signInWithOtp({email:ADMIN_EMAIL,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+'/?tab=admin'}});
   setBusy(false);
   setNotice(error?'Could not send the sign-in link: '+error.message:'A secure sign-in link has been sent to '+ADMIN_EMAIL+'. Open the email on this device to sign in.');
  }
