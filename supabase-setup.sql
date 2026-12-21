@@ -38,6 +38,10 @@ drop policy if exists "Public can read published YLN announcements" on public.yl
 create policy "Public can read published YLN announcements" on public.yln_announcements
   for select to anon, authenticated using (status = 'Published');
 
+-- Bank details collected on membership applications.
+alter table public.yln_members add column if not exists bank_name text;
+alter table public.yln_members add column if not exists account_number text;
+
 -- Signed-in members can read only the application whose email matches their verified auth email.
 drop policy if exists "Members can read their own YLN application" on public.yln_members;
 create policy "Members can read their own YLN application" on public.yln_members
