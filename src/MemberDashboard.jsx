@@ -38,7 +38,7 @@ export default function MemberDashboard(){
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,current)=>{
    if(!active)return;
    setSession(current);
-   if(current) loadMember(current);
+   if(current) window.setTimeout(()=>loadMember(current),0);
    else {setMember(null);setAnnouncements([]);}
   });
   return ()=>{active=false;subscription.unsubscribe();};
