@@ -3,13 +3,14 @@ import {createRoot} from 'react-dom/client';
 import './style.css';
 import { supabase } from './lib/supabase';
 import AdminPanel from './AdminPanel';
+import MemberDashboard from './MemberDashboard';
 
 const initialAnnouncements = [
   {id:1,title:'Community leadership meet-up',category:'Meeting',date:'2027-01-15',place:'Gusau',body:'An open session to discuss leadership, community service and the organisation’s next steps.',help:'Volunteers to help with registration and welcoming guests.',time:'2 hours',skills:'Organisation and communication',cost:'No payment requested',status:'Published'},
   {id:2,title:'Member ideas and feedback',category:'Consultation',date:'2027-01-22',place:'Online',body:'Share suggestions for useful youth-development activities and improvements to the network.',help:'Share ideas or complete the feedback form.',time:'15 minutes',skills:'Ideas and feedback',cost:'No payment requested',status:'Published'}
 ];
 function App(){
- const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).get('tab')==='admin'?'admin':'home');
+ const [tab,setTab]=useState(()=>{const requested=new URLSearchParams(window.location.search).get('tab');return ['admin','member'].includes(requested)?requested:'home';});
  const [members,setMembers]=useState([]);
  const [messages,setMessages]=useState([]);
  const [announcements,setAnnouncements]=useState(initialAnnouncements);
@@ -22,7 +23,6 @@ function App(){
  const [draft,setDraft]=useState({title:'',category:'Activity',date:'',place:'Gusau',body:'',help:'',time:'',skills:'',cost:'No payment requested'});
  const [showAdmin,setShowAdmin]=useState(false);
  const lgas=['Anka','Bakura','Birnin Magaji','Bukkuyum','Bungudu','Gummi','Gusau','Kaura Namoda','Maradun','Maru','Shinkafi','Talata Mafara','Tsafe','Zurmi'];
- // Public data is loaded from Supabase. Member and message submissions are sent directly to the database.
  React.useEffect(()=>{
   let active=true;
   (async()=>{
@@ -37,8 +37,6 @@ function App(){
  const updateReg=e=>setReg({...reg,[e.target.name]:e.target.type==='checkbox'?e.target.checked:e.target.value});
  const updateMsg=e=>setMsg({...msg,[e.target.name]:e.target.value});
  const updateDraft=e=>setDraft({...draft,[e.target.name]:e.target.value});
- const pending=members.filter(m=>m.status==='Pending').length;
- const approved=members.filter(m=>m.status==='Approved').length;
  const visible=useMemo(()=>announcements.filter(a=>a.status==='Published'),[announcements]);
  async function register(e){
   e.preventDefault();
@@ -54,13 +52,8 @@ function App(){
   if(error){setNotice('Could not send your message to Supabase: '+error.message);return;}
   setNotice('Your message has been sent to the YLN server.');setMsg({name:'',email:'',topic:'General enquiry',body:''});
  }
- function publish(e){
-  e.preventDefault();setNotice('Admin publishing is not enabled yet. Secure administrator sign-in and database permissions must be configured before admin actions can write to Supabase.');return;
- }
- function setMemberStatus(id,status){setNotice('Member review requires secure administrator sign-in, which is not configured yet.');}
- function removeAnnouncement(id){setNotice('Removing announcements requires secure administrator sign-in, which is not configured yet.');}
  return <div className="app">
-  <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setTab('home')}}><span className="brandmark">YLN</span><span><b>YOUTH LEADERS NETWORK</b><small>ZAMFARA STATE · NIGERIA</small></span></a><button className="mobile-menu" onClick={()=>setShowAdmin(!showAdmin)}>☰</button><nav className={showAdmin?'open':''}>{[['home','Home'],['announcements','Plans & updates'],['register','Join YLN'],['contact','Send information'],['admin','Admin']].map(([id,label])=><button key={id} className={tab===id?'navactive':''} onClick={()=>{setTab(id);setNotice('');setShowAdmin(false)}}>{label}</button>)}</nav></header>
+  <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setTab('home')}}><span className="brandmark">YLN</span><span><b>YOUTH LEADERS NETWORK</b><small>ZAMFARA STATE · NIGERIA</small></span></a><button className="mobile-menu" onClick={()=>setShowAdmin(!showAdmin)}>☰</button><nav className={showAdmin?'open':''}>{[['home','Home'],['announcements','Plans & updates'],['register','Join YLN'],['contact','Send information'],['member','Member dashboard'],['admin','Admin']].map(([id,label])=><button key={id} className={tab===id?'navactive':''} onClick={()=>{setTab(id);setNotice('');setShowAdmin(false)}}>{label}</button>)}</nav></header>
   <main>
    {serverLoading&&<div className="notice"><span>Connecting to YLN Supabase database…</span></div>}
    {notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice('')}>×</button></div>}
@@ -71,6 +64,7 @@ function App(){
    {tab==='announcements'&&<><section className="pagehero"><span className="eyebrow">MEMBER INFORMATION</span><h1>Plans & announcements</h1><p>Read activity plans, dates and ways to contribute. Cooperation requests are voluntary and should be clear about time and any costs.</p></section><div className="announcement-grid">{visible.length?visible.map(a=><Announcement key={a.id} a={a}/>):<p>No announcements have been published yet.</p>}</div></>}
    {tab==='register'&&<section className="form-layout"><div className="form-aside"><span className="eyebrow">BECOME PART OF YLN</span><h1>Start your<br/><em>membership journey.</em></h1><p>Complete the form to submit an application. An administrator will review it before membership is confirmed.</p><div className="aside-note"><b>Membership is for adults 18+</b><small>Only provide information requested on this form. Your application is not public.</small></div></div><form className="form-card" onSubmit={register}><h2>Membership application</h2><p className="muted">Fields marked * are required.</p><label>Full name *<input required maxLength="120" value={reg.name} name="name" onChange={updateReg}/></label><div className="two"><label>Email address *<input required type="email" name="email" value={reg.email} onChange={updateReg}/></label><label>Phone number *<input required type="tel" name="phone" value={reg.phone} onChange={updateReg}/></label></div><div className="two"><label>Local Government Area *<select name="lga" value={reg.lga} onChange={updateReg}>{lgas.map(x=><option key={x}>{x}</option>)}</select></label><label>Ward *<input required name="ward" value={reg.ward} onChange={updateReg}/></label></div><label>Age *<input required type="number" min="18" max="100" name="age" value={reg.age} onChange={updateReg} placeholder="You must be 18 or older"/></label><label className="consent"><input required type="checkbox" name="consent" checked={reg.consent} onChange={updateReg}/> I confirm that I am at least 18 years old and agree to the membership rules and privacy notice.</label><button className="btn primary">Submit application →</button><small className="muted">Your application is submitted securely to the YLN Supabase database.</small></form></section>}
    {tab==='contact'&&<section className="form-layout"><div className="form-aside"><span className="eyebrow">YOUR VOICE MATTERS</span><h1>Send us your<br/><em>information.</em></h1><p>Members and visitors can send questions, suggestions, corrections or requests for information to the organisation team.</p><div className="aside-note"><b>Be clear and respectful</b><small>Do not include passwords, bank details, identity numbers or other sensitive personal information.</small></div></div><form className="form-card" onSubmit={sendMessage}><h2>Contact & information form</h2><label>Your name *<input required name="name" value={msg.name} onChange={updateMsg}/></label><label>Email address *<input required type="email" name="email" value={msg.email} onChange={updateMsg}/></label><label>What is this about?<select name="topic" value={msg.topic} onChange={updateMsg}><option>General enquiry</option><option>Suggestion or feedback</option><option>Activity question</option><option>Correction to my details</option><option>Volunteer interest</option><option>Other</option></select></label><label>Message *<textarea required rows="6" maxLength="2000" name="body" value={msg.body} onChange={updateMsg} placeholder="Write your message here..."/></label><button className="btn primary">Send information →</button><small className="muted">Your message is submitted to the YLN Supabase database.</small></form></section>}
+   {tab==='member'&&<MemberDashboard/>}
    {tab==='admin'&&<AdminPanel/>}
   </main>
   <footer><div className="footerbrand">YLN</div><div><b>YOUTH LEADERS NETWORK</b><p>Building Leaders, Empowering Youth, Shaping the Future.</p></div><small>Gusau, Zamfara State · Nigeria</small></footer>
