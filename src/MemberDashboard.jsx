@@ -1,0 +1,82 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {supabase} from './lib/supabase';
+
+export default function MemberDashboard(){
+ const [session,setSession]=useState(null);
+ const [email,setEmail]=useState('');
+ const [member,setMember]=useState(null);
+ const [announcements,setAnnouncements]=useState([]);
+ const [checking,setChecking]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [notice,setNotice]=useState('');
+
+ const loadMember=useCallback(async current=>{
+  if(!current?.user?.email){setMember(null);setAnnouncements([]);return;}
+  setBusy(true);
+  const [m,a]=await Promise.all([
+   supabase.from('yln_members').select('id,name,email,phone,lga,ward,age,status,created_at').eq('email',current.user.email).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+   supabase.from('yln_announcements').select('*').eq('status','Published').order('date',{ascending:true})
+  ]);
+  if(m.error) setNotice('Your member record could not be loaded. Please contact YLN support. Details: '+m.error.message);
+  else if(!m.data) setNotice('No membership application was found for this signed-in email. Please use the same email address you entered on your YLN membership application.');
+  else {setMember(m.data);setNotice('');}
+  if(a.error) setNotice(currentNotice=>currentNotice||'Published announcements could not be loaded.');
+  else setAnnouncements(a.data||[]);
+  setBusy(false);
+ },[]);
+
+ useEffect(()=>{
+  let active=true;
+  supabase.auth.getSession().then(({data})=>{
+   if(!active)return;
+   const current=data.session;
+   setSession(current);
+   setEmail(current?.user?.email||'');
+   setChecking(false);
+   if(current) loadMember(current);
+  });
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,current)=>{
+   if(!active)return;
+   setSession(current);
+   if(current) loadMember(current);
+   else {setMember(null);setAnnouncements([]);}
+  });
+  return ()=>{active=false;subscription.unsubscribe();};
+ },[loadMember]);
+
+ async function sendLoginLink(e){
+  e.preventDefault();setBusy(true);setNotice('');
+  const cleanEmail=email.trim().toLowerCase();
+  const {error}=await supabase.auth.signInWithOtp({email:cleanEmail,options:{emailRedirectTo:window.location.origin+'/?tab=member'}});
+  setBusy(false);
+  setNotice(error?'Could not send sign-in link: '+error.message:'A secure sign-in link has been sent to '+cleanEmail+'. Open the newest email link on this device.');
+ }
+ async function signOut(){await supabase.auth.signOut();setSession(null);setMember(null);setAnnouncements([]);setNotice('You have signed out.');}
+
+ if(checking)return <section className="admin-login"><div className="form-card"><h2>Checking member access…</h2></div></section>;
+ if(!session)return <section className="member-login">
+  <div className="pagehero adminhero"><span className="eyebrow">PRIVATE MEMBER AREA</span><h1>Member dashboard</h1><p>Sign in with the same email address used for your YLN membership application. Your personal record is visible only to the matching signed-in email.</p></div>
+  <form className="form-card admin-signin" onSubmit={sendLoginLink}><h2>Member sign-in</h2><label>Membership email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your registered email"/></label><button className="btn primary" disabled={busy}>{busy?'Sending…':'Email me a secure sign-in link →'}</button><small className="muted">You do not need to share your password or verification code with anyone.</small>{notice&&<p className="admin-notice">{notice}</p>}</form>
+ </section>;
+
+ return <section className="member-workspace">
+  <div className="pagehero adminhero"><div className="admin-heading"><div><span className="eyebrow">PRIVATE MEMBER AREA</span><h1>Welcome{member?.name?' back, '+member.name.split(' ')[0]:''}</h1><p>Signed in as {session.user.email}. View your membership information and YLN updates.</p></div><button className="admin-signout" onClick={signOut}>Sign out</button></div></div>
+  {notice&&<div className="notice"><span>{notice}</span></div>}
+  {busy&&<p className="muted">Loading your member information…</p>}
+  {member&&<div className="member-grid">
+   <div className="form-card"><h2>My membership record</h2><div className="member-status"><small>Application status</small><b className={'status '+String(member.status||'Pending').toLowerCase()}>{member.status||'Pending'}</b></div>
+    <div className="member-detail"><small>Membership reference</small><b>{member.id}</b></div>
+    <div className="member-detail"><small>Full name</small><b>{member.name}</b></div>
+    <div className="member-detail"><small>Email</small><b>{member.email}</b></div>
+    <div className="member-detail"><small>Phone</small><b>{member.phone}</b></div>
+    <div className="member-detail"><small>Location</small><b>{member.ward}, {member.lga}, Zamfara State</b></div>
+    <div className="member-detail"><small>Age</small><b>{member.age}</b></div>
+    <p className="muted">If any information is incorrect, use the website contact form to request a correction.</p>
+   </div>
+   <div className="form-card"><h2>About YLN</h2><p>Youth Leaders Network (YLN) brings young people together to develop leadership skills, support community service, share ideas and build cooperation across Zamfara State.</p><div className="member-detail"><small>Our motto</small><b>Empowering Youth, Building a Greater Tomorrow</b></div><div className="member-detail"><small>Our focus</small><b>Leadership · Unity · Service · Youth development</b></div><h3>Our Grand Patron</h3><p><b>HON. KABIRU LAWAL DARE</b><br/>Known as <b>JAGABAN MATASAN ZAMFARA</b>, serving as the Grand Patron of the Youth Leaders Network.</p></div>
+  </div>}
+  <div className="form-card member-statement"><h2>YLN leadership statement</h2><p>YLN leadership has stated its support for President <b>Bola Ahmed Tinubu</b> and Zamfara State Governor <b>Dauda Lawal Dare</b>. This statement records the organisation’s stated position. Members remain free to hold and express their own political views; participation in political activities is voluntary.</p></div>
+  <div className="section-head"><div><span className="eyebrow dark">MEMBER NOTICEBOARD</span><h2>Announcements & activities</h2></div></div>
+  <div className="announcement-grid">{announcements.length?announcements.map(a=><article className="announce" key={a.id}><div className="announce-top"><span className="tag">{a.category}</span><span className="date">{a.date}</span></div><h3>{a.title}</h3><p>{a.body}</p><div className="announce-meta"><span>{a.place}</span>{a.time&&<span>{a.time}</span>}</div><div className="cooperate"><b>How to participate</b><p>{a.help}</p><small>Costs: {a.cost||'Not specified'}</small></div></article>):<p className="muted">There are no published announcements at the moment.</p>}</div>
+ </section>;
+}
