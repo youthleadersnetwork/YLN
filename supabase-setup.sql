@@ -40,7 +40,9 @@ create policy "Public can read published YLN announcements" on public.yln_announ
 
 -- Bank details collected on membership applications.
 alter table public.yln_members add column if not exists bank_name text;
+alter table public.yln_members add column if not exists bank_code text;
 alter table public.yln_members add column if not exists account_number text;
+alter table public.yln_members add column if not exists account_name text;
 
 -- Signed-in members can read only the application whose email matches their verified auth email.
 drop policy if exists "Members can read their own YLN application" on public.yln_members;
