@@ -54,3 +54,13 @@ grant select on public.yln_members to authenticated;
 grant insert on public.yln_messages to anon, authenticated;
 grant select on public.yln_announcements to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
+
+
+-- Only the authorised YLN administrator may approve or reject member applications.
+drop policy if exists "YLN admin can update member applications" on public.yln_members;
+create policy "YLN admin can update member applications" on public.yln_members
+  for update to authenticated
+  using (lower((select auth.jwt() ->> 'email')) = 'maiunguwajr001@gmail.com')
+  with check (lower((select auth.jwt() ->> 'email')) = 'maiunguwajr001@gmail.com');
+
+grant update (status) on public.yln_members to authenticated;
