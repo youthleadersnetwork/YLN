@@ -47,11 +47,13 @@ export default function AdminPanel(){
 
  useEffect(()=>{if(session)loadData();},[session,loadData]);
 
- async function sendLoginLink(e){
+ async function signInAdmin(e){
   e.preventDefault();setBusy(true);setNotice('');
-  const {error}=await supabase.auth.signInWithOtp({email:ADMIN_EMAIL,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+'/?tab=admin'}});
+  const form=new FormData(e.currentTarget);
+  const password=String(form.get('password')||'');
+  const {error}=await supabase.auth.signInWithPassword({email:ADMIN_EMAIL,password});
   setBusy(false);
-  setNotice(error?'Could not send the sign-in link: '+error.message:'A secure sign-in link has been sent to '+ADMIN_EMAIL+'. Open the email on this device to sign in.');
+  if(error)setNotice('Admin sign-in failed: '+error.message);
  }
  async function changeMemberStatus(id,status){
   const {error}=await supabase.from('yln_members').update({status}).eq('id',id);
@@ -74,7 +76,7 @@ export default function AdminPanel(){
  async function signOut(){await supabase.auth.signOut();setMembers([]);setMessages([]);setAnnouncements([]);}
 
  if(checking)return <section className="admin-login"><div className="form-card"><h2>Checking administrator access…</h2></div></section>;
- if(!session)return <section className="admin-login"><div className="pagehero adminhero"><span className="eyebrow">PRIVATE ADMIN WORKSPACE</span><h1>Administrator sign-in</h1><p>Only the authorised YLN administrator can open member applications and messages.</p></div><form className="form-card admin-signin" onSubmit={sendLoginLink}><h2>Sign in securely</h2><label>Authorised administrator email<input type="email" value={ADMIN_EMAIL} readOnly/></label><button className="btn primary" disabled={busy}>{busy?'Sending…':'Email me a secure sign-in link →'}</button><small className="muted">The sign-in link will be sent to this email address. You do not need to share your password or verification code.</small>{notice&&<p className="admin-notice">{notice}</p>}</form></section>;
+ if(!session)return <section className="admin-login"><div className="pagehero adminhero"><span className="eyebrow">PRIVATE ADMIN WORKSPACE</span><h1>Administrator sign-in</h1><p>Only the authorised YLN administrator can open member applications and messages.</p></div><form className="form-card admin-signin" onSubmit={signInAdmin}><h2>Sign in with password</h2><label>Administrator email<input type="email" value={ADMIN_EMAIL} readOnly/></label><label>Password<input type="password" name="password" autoComplete="current-password" required minLength="8" placeholder="Enter your admin password"/></label><button className="btn primary" disabled={busy}>{busy?'Signing in…':'Sign in →'}</button><small className="muted">Use the password configured for the authorised YLN administrator account. Never share it with anyone.</small>{notice&&<p className="admin-notice">{notice}</p>}</form></section>;
 
  const pending=members.filter(m=>m.status==='Pending').length;
  const approved=members.filter(m=>m.status==='Approved').length;
