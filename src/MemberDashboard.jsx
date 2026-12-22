@@ -4,6 +4,7 @@ import {supabase} from './lib/supabase';
 export default function MemberDashboard(){
  const [session,setSession]=useState(null);
  const [email,setEmail]=useState('');
+ const [password,setPassword]=useState('');
  const [member,setMember]=useState(null);
  const [announcements,setAnnouncements]=useState([]);
  const [checking,setChecking]=useState(true);
@@ -44,19 +45,20 @@ export default function MemberDashboard(){
   return ()=>{active=false;subscription.unsubscribe();};
  },[loadMember]);
 
- async function sendLoginLink(e){
+ async function signInMember(e){
   e.preventDefault();setBusy(true);setNotice('');
   const cleanEmail=email.trim().toLowerCase();
-  const {error}=await supabase.auth.signInWithOtp({email:cleanEmail,options:{emailRedirectTo:window.location.origin+'/?tab=member'}});
+  const {data,error}=await supabase.auth.signInWithPassword({email:cleanEmail,password});
   setBusy(false);
-  setNotice(error?'Could not send sign-in link: '+error.message:'A secure sign-in link has been sent to '+cleanEmail+'. Open the newest email link on this device.');
+  if(error){setNotice('Member sign-in failed: '+error.message+'. If you have never created a password, contact YLN support to arrange your initial password.');return;}
+  setSession(data.session);loadMember(data.session);
  }
  async function signOut(){await supabase.auth.signOut();setSession(null);setMember(null);setAnnouncements([]);setNotice('You have signed out.');}
 
  if(checking)return <section className="admin-login"><div className="form-card"><h2>Checking member access…</h2></div></section>;
  if(!session)return <section className="member-login">
   <div className="pagehero adminhero"><span className="eyebrow">PRIVATE MEMBER AREA</span><h1>Member dashboard</h1><p>Sign in with the same email address used for your YLN membership application. Your personal record is visible only to the matching signed-in email.</p></div>
-  <form className="form-card admin-signin" onSubmit={sendLoginLink}><h2>Member sign-in</h2><label>Membership email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your registered email"/></label><button className="btn primary" disabled={busy}>{busy?'Sending…':'Email me a secure sign-in link →'}</button><small className="muted">You do not need to share your password or verification code with anyone.</small>{notice&&<p className="admin-notice">{notice}</p>}</form>
+  <form className="form-card admin-signin" onSubmit={signInMember}><h2>Member sign-in</h2><label>Membership email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your registered email"/></label><label>Password<input required type="password" minLength="8" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label><button className="btn primary" disabled={busy}>{busy?'Signing in…':'Sign in to member dashboard →'}</button><small className="muted">Use the password you created during membership registration. Never share your password with anyone.</small>{notice&&<p className="admin-notice">{notice}</p>}</form>
  </section>;
 
  return <section className="member-workspace">
