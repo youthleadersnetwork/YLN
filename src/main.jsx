@@ -60,7 +60,7 @@ function App(){
   e.preventDefault();
   if(Number(reg.age)<18){setNotice('Membership applications are for adults aged 18 and above.');return;}
   const bankVerified=accountResolved&&accountVerified&&Boolean(reg.account_name);
-  if(!bankVerified&&!accountLookupDeferred){setNotice('Please verify your bank account, or try again later if the bank verification service is unavailable.');return;}
+  if(!reg.bank_code||!/^[0-9]{10}$/.test(reg.account_number)){setNotice('Please select your bank and enter a valid 10-digit account number.');return;}
   if(reg.password.length<8){setNotice('Please create a password with at least 8 characters.');return;}
   const cleanEmail=reg.email.trim().toLowerCase();
   const {error:signupError}=await supabase.auth.signUp({email:cleanEmail,password:reg.password});
