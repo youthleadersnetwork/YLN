@@ -64,3 +64,10 @@ create policy "YLN admin can update member applications" on public.yln_members
   with check (lower((select auth.jwt() ->> 'email')) = 'maiunguwajr001@gmail.com');
 
 grant update (status) on public.yln_members to authenticated;
+
+
+-- Track whether the member's bank account was verified at submission or later by an administrator.
+alter table public.yln_members add column if not exists account_verification_status text not null default 'Pending';
+
+-- Permit only the authorised administrator to update bank verification results.
+grant update (account_name, account_verification_status) on public.yln_members to authenticated;
