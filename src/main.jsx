@@ -91,7 +91,7 @@ function App(){
    {tab==='member'&&<MemberDashboard/>}
    {tab==='admin'&&<AdminPanel/>}
   </main>
-  <footer><div className="footerbrand">YLN</div><div><b>YOUTH LEADERS NETWORK</b><p>Building Leaders, Empowering Youth, Shaping the Future.</p></div><small>Gusau, Zamfara State · Nigeria</small></footer>
+  <footer><div className="footerbrand">YLN</div><div><b>YOUTH LEADERS NETWORK</b><p>Building Leaders, Empowering Youth, Shaping the Future.</p></div><small>Gusau, Zamfara State · Nigeria</small><small className="footer-credit">Powered by <b>Abash</b></small></footer>
  </div>
 }
 function Announcement({a}){return <article className="announce"><div className="announce-top"><span className="tag">{a.category}</span><span className="date">{a.date}</span></div><h3>{a.title}</h3><p>{a.body}</p><div className="announce-meta"><span>⌖ {a.place}</span>{a.time&&<span>◷ {a.time}</span>}</div><div className="cooperate"><b>Ways to cooperate</b><p>{a.help}</p>{a.skills&&<small>Useful skills: {a.skills}</small>}<small>Costs: {a.cost||'Not specified'}</small></div></article>}
