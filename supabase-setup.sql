@@ -69,5 +69,9 @@ grant update (status) on public.yln_members to authenticated;
 -- Track whether the member's bank account was verified at submission or later by an administrator.
 alter table public.yln_members add column if not exists account_verification_status text not null default 'Pending';
 
+-- Existing records with a previously resolved account name were verified during registration.
+update public.yln_members set account_verification_status = 'Verified'
+where nullif(trim(account_name), '') is not null and account_verification_status = 'Pending';
+
 -- Permit only the authorised administrator to update bank verification results.
 grant update (account_name, account_verification_status) on public.yln_members to authenticated;
