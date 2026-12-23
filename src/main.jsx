@@ -49,8 +49,8 @@ function App(){
  async function verifyAccount(){
   if(!/^\d{10}$/.test(reg.account_number)||!reg.bank_code){setNotice('Select your bank and enter a valid 10-digit account number first.');return;}
   setAccountLoading(true);setNotice('');setAccountVerified(false);setAccountResolved(false);setAccountLookupDeferred(false);
-  try{const response=await fetch('/api/resolve-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_number:reg.account_number,bank_code:reg.bank_code})});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Could not verify this account.');error.code=data.code;throw error;}setReg(v=>({...v,account_name:data.account_name}));setAccountResolved(true);setNotice('Account name retrieved. Please confirm it is correct.');}
-  catch(error){if(error.code==='BANK_LOOKUP_LIMIT'){setAccountLookupDeferred(true);setNotice('The bank verification service has reached its daily limit. You can still submit your application; YLN will verify your bank details later.');}else{setNotice(error.message);}}
+  try{const response=await fetch('/api/resolve-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_number:reg.account_number,bank_code:reg.bank_code})});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Could not verify this account.');error.code=data.code;error.status=response.status;throw error;}setReg(v=>({...v,account_name:data.account_name}));setAccountResolved(true);setNotice('Account name retrieved. Please confirm it is correct.');}
+  catch(error){if(error.code==='BANK_LOOKUP_LIMIT'||error.status===502||error.status===503||error instanceof TypeError){setAccountLookupDeferred(true);setNotice('The bank verification service is temporarily unavailable. You can still submit your application; your bank details will remain Pending until YLN verifies them.');}else{setNotice(error.message);}}
   finally{setAccountLoading(false);}
  }
  const updateMsg=e=>setMsg({...msg,[e.target.name]:e.target.value});
