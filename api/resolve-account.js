@@ -17,7 +17,11 @@ export default async function handler(req, res) {
     });
     const result = await response.json();
     if (!response.ok || !result.status || !result.data?.account_name) {
-      return res.status(422).json({ error: result.message || 'We could not find that account. Check the bank and account number.' });
+      const message = result.message || 'We could not find that account. Check the bank and account number.';
+      if (/daily limit|limit.*exceed|exceeded.*limit/i.test(message)) {
+        return res.status(429).json({ code: 'BANK_LOOKUP_LIMIT', error: message });
+      }
+      return res.status(422).json({ error: message });
     }
     return res.status(200).json({
       account_number: result.data.account_number,
