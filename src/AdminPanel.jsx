@@ -19,8 +19,8 @@ const demoApplicants = Array.from({length:150},(_,i)=>{
  return {
   id:'DEMO-'+String(i+1).padStart(3,'0'),
   name:first+' '+surname,
-  email:'demo-'+String(i+1).padStart(3,'0')+'@example.invalid',
-  phone:'Demo record — no contact',
+  email:(first+'.'+surname).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9.]/g,'').toLowerCase()+'.sample'+String(i+1).padStart(3,'0')+'@example.invalid',
+  phone:'000000000'+String(i+1).padStart(2,'0'),
   lga:gusau?'Gusau':'Kaura Namoda',
   ward:wardList[(gusau?i:i-100)%wardList.length],
   age:18+(i%13),
