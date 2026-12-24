@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {supabase} from './lib/supabase';
+import NotificationCenter from './NotificationCenter';
 
 const ADMIN_EMAIL = 'maiunguwajr001@gmail.com';
 const emptyDraft = {title:'',category:'Activity',date:'',place:'Gusau',body:'',help:'',time:'',skills:'',cost:'No payment requested'};
@@ -93,7 +94,7 @@ export default function AdminPanel(){
 
  const pending=members.filter(m=>m.status==='Pending').length;
  const approved=members.filter(m=>m.status==='Approved').length;
- return <section className="admin-workspace"><div className="pagehero adminhero"><div className="admin-heading"><div><span className="eyebrow">PRIVATE ADMIN WORKSPACE</span><h1>Admin dashboard</h1><p>Signed in as {session.user.email}. Review applications, read messages and publish plans.</p></div><button className="admin-signout" onClick={signOut}>Sign out</button></div></div>
+ return <section className="admin-workspace"><div className="pagehero adminhero"><div className="admin-heading"><div><span className="eyebrow">PRIVATE ADMIN WORKSPACE</span><h1>Admin dashboard</h1><p>Signed in as {session.user.email}. Review applications, read messages and publish plans.</p></div><div className="yln-admin-actions"><NotificationCenter email={session.user.email}/><button className="admin-signout" onClick={signOut}>Sign out</button></div></div></div>
  {notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice('')}>×</button></div>}
  <div className="stats"><div><small>Total applicants</small><b>{members.length}</b></div><div><small>Pending</small><b>{pending}</b></div><div><small>Approved</small><b>{approved}</b></div><div><small>Messages received</small><b>{messages.length}</b></div></div>
  {busy&&<p className="muted">Updating YLN database…</p>}
