@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {supabase} from './lib/supabase';
+import NotificationCenter from './NotificationCenter';
 
 export default function MemberDashboard(){
  const [session,setSession]=useState(null);
@@ -62,7 +63,7 @@ export default function MemberDashboard(){
  </section>;
 
  return <section className="member-workspace">
-  <div className="pagehero adminhero"><div className="admin-heading"><div><span className="eyebrow">PRIVATE MEMBER AREA</span><h1>Welcome{member?.name?' back, '+member.name.split(' ')[0]:''}</h1><p>Signed in as {session.user.email}. View your membership information and YLN updates.</p></div><button className="admin-signout" onClick={signOut}>Sign out</button></div></div>
+  <div className="pagehero adminhero"><div className="admin-heading"><div><span className="eyebrow">PRIVATE MEMBER AREA</span><h1>Welcome{member?.name?' back, '+member.name.split(' ')[0]:''}</h1><p>Signed in as {session.user.email}. View your membership information and YLN updates.</p></div><div className="yln-admin-actions"><NotificationCenter email={session.user.email}/><button className="admin-signout" onClick={signOut}>Sign out</button></div></div></div>
   {notice&&<div className="notice"><span>{notice}</span></div>}
   {busy&&<p className="muted">Loading your member information…</p>}
   <div className="form-card member-welcome"><span className="eyebrow dark">WELCOME TO THE YLN FAMILY</span><h2>A warm welcome to Youth Leaders Network!</h2><p>We are delighted to have you with us. You are not just a member of a group; you are part of a growing family of young people who believe in unity, leadership, empowerment, opportunity and a brighter future.</p><p>At YLN, every member matters. We believe that when young people come together, encourage one another and work with a common purpose, great things can happen.</p><h3>Grow, connect and make a difference</h3><ul><li>Stay informed about YLN programmes, activities and opportunities.</li><li>Connect with other young people and fellow members.</li><li>Share ideas, encourage one another and support community development.</li><li>Be considered for programmes and initiatives for which you are eligible.</li></ul><h3>Invite others to join our family</h3><p>Do you have friends, brothers, sisters, relatives, neighbours or other young people who share our hopes for a better future? Invite them to join the YLN community too. The more we grow together, the more we can learn, support one another and make a positive difference.</p><p><b>Together we are stronger. Together we can achieve more!</b></p><p><b>Youth Leaders Network (YLN)</b><br/><i>Empowering Youth, Building a Greater Tomorrow.</i></p></div>
